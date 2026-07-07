@@ -1,0 +1,22 @@
+# Python virtual environment and caches
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Binary models & large weights
+*.pt
+*.tflite
+*.onnx
+
+# Android Studio and Gradle build outputs
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+.vscode/
+*.iml
+.DS_Store

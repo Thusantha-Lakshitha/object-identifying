@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Vision - Real-time Object Detection Dashboard</title>
+    <!-- Google Fonts: Inter and Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Dashboard Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-brain-circuit pulse-icon"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>AI Vision Hub</h1>
+                    <span class="sub-logo">YOLOv11 Real-time Object Detection</span>
+                </div>
+            </div>
+            
+            <div class="header-status">
+                <div id="connectionStatus" class="status-badge status-connecting">
+                    <span class="dot"></span>
+                    <span class="label">Connecting to API...</span>
+                </div>
+                <div id="sourceStatus" class="status-badge status-offline">
+                    <i class="fa-solid fa-camera"></i>
+                    <span class="label">Checking Input...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Content Grid -->
+        <main class="dashboard-grid">
+            
+            <!-- Left Side: Camera Stream Viewer -->
+            <section class="viewport-card">
+                <div class="card-header">
+                    <div class="title-wrapper">
+                        <i class="fa-solid fa-video text-primary"></i>
+                        <h2>Live Camera Stream</h2>
+                    </div>
+                    <div class="stream-indicators">
+                        <span id="modelIndicator" class="badge-accent">YOLO11n.pt</span>
+                    </div>
+                </div>
+                
+                <div class="video-container">
+                    <!-- The MJPEG video feed -->
+                    <img id="videoStream" src="" alt="Camera feed stream loading..." class="stream-image">
+                    
+                    <!-- Overlay loading/disconnected overlay -->
+                    <div id="streamOverlay" class="stream-overlay active">
+                        <div class="overlay-spinner"></div>
+                        <p id="overlayMessage">Initializing Stream connection...</p>
+                        <button id="retryButton" class="btn btn-secondary mt-3">
+                            <i class="fa-solid fa-rotate-right"></i> Retry Connection
+                        </button>
+                    </div>
+
+                    <!-- Telemetry HUD Overlay -->
+                    <div class="hud-overlay">
+                        <div class="hud-item">
+                            <span class="hud-label">FPS</span>
+                            <span id="hudFps" class="hud-value">--</span>
+                        </div>
+                        <div class="hud-divider"></div>
+                        <div class="hud-item">
+                            <span class="hud-label">LATENCY</span>
+                            <span id="hudLatency" class="hud-value">-- ms</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-footer-controls">
+                    <button id="toggleStreamBtn" class="btn btn-primary" aria-label="Toggle stream active state">
+                        <i class="fa-solid fa-pause"></i> Pause Stream
+                    </button>
+                    <button id="refreshStreamBtn" class="btn btn-outline" aria-label="Restart camera feed">
+                        <i class="fa-solid fa-arrow-rotate-right"></i> Refresh Camera
+                    </button>
+                </div>
+            </section>
+
+            <!-- Right Side: Sidebar Controls and Detections -->
+            <aside class="sidebar-card">
+                
+                <!-- System Config Section -->
+                <div class="panel-section">
+                    <h3 class="section-title"><i class="fa-solid fa-sliders-h"></i> Detection Parameters</h3>
+                    
+                    <!-- Confidence Threshold Slider -->
+                    <div class="control-group">
+                        <div class="control-header">
+                            <label for="confSlider">Confidence Threshold</label>
+                            <span id="confValue" class="value-display">25%</span>
+                        </div>
+                        <div class="slider-wrapper">
+                            <span class="slider-boundary">0%</span>
+                            <input type="range" id="confSlider" min="0" max="100" value="25" class="custom-slider">
+                            <span class="slider-boundary">100%</span>
+                        </div>
+                        <p class="control-help">Only shows detections matching or exceeding this confidence score.</p>
+                    </div>
+
+                    <!-- Diagnostic Sim Switch -->
+                    <div class="control-group mt-3">
+                        <div class="switch-row">
+                            <div class="switch-label-group">
+                                <label for="simToggle">Force Simulation Mode</label>
+                                <p class="control-help">Simulates target objects when no webcam is connected.</p>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="simToggle">
+                                <span class="slider-toggle"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real-time Detections List Section -->
+                <div class="panel-section detections-section">
+                    <div class="section-header-flex">
+                        <h3 class="section-title"><i class="fa-solid fa-bullseye"></i> Real-time Detections</h3>
+                        <span id="detectionCount" class="badge-count">0</span>
+                    </div>
+                    
+                    <div class="detection-list-wrapper">
+                        <!-- Detected objects list populated dynamically -->
+                        <ul id="detectionsList" class="detections-list">
+                            <!-- JS will inject dynamic list items here -->
+                        </ul>
+                        
+                        <!-- Empty list placeholder -->
+                        <div id="emptyListState" class="empty-state">
+                            <div class="empty-icon"><i class="fa-solid fa-radar"></i></div>
+                            <p>Scanning environment...</p>
+                            <span>Adjust threshold or position objects in camera view.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Diagnostics Dashboard Panel -->
+                <div class="panel-section telemetry-section">
+                    <h3 class="section-title"><i class="fa-solid fa-microchip"></i> System Performance</h3>
+                    
+                    <div class="telemetry-grid">
+                        <div class="tel-card">
+                            <span class="tel-label">Inference Cost</span>
+                            <span id="telLatency" class="tel-value">-- ms</span>
+                            <div class="tel-bar-track">
+                                <div id="telLatencyBar" class="tel-bar-fill" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="tel-card">
+                            <span class="tel-label">Capture Source</span>
+                            <span id="telSource" class="tel-value">Detecting...</span>
+                            <span id="telSourceSub" class="tel-sub">Index 0</span>
+                        </div>
+                    </div>
+                </div>
+
+            </aside>
+        </main>
+        
+        <!-- App Footer -->
+        <footer class="app-footer">
+            <p>Antigravity Powered Object Detection. Running locally on <span id="hostName">localhost:8000</span></p>
+            <div class="footer-links">
+                <a href="#docs" id="openDocs"><i class="fa-solid fa-book"></i> Help & Setup</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Troubleshooting Setup Instructions Modal -->
+    <div id="docsModal" class="modal-backdrop">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-circle-question"></i> System Setup & Troubleshooting</h2>
+                <button id="closeDocs" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <h3>1. Initial Requirements</h3>
+                <p>Ensure Python 3.8+ is installed on your local operating system. It is highly recommended to run this inside a virtual environment:</p>
+                <pre><code>python -m venv .venv
+.venv\Scripts\activate
+pip install -r backend/requirements.txt</code></pre>
+                
+                <h3>2. Accessing the Webcam</h3>
+                <p>The system automatically tries to open camera index <code>0</code>. If you run into issues:</p>
+                <ul>
+                    <li>Confirm no other applications (Zoom, Teams, Discord) are actively locking your camera.</li>
+                    <li>Verify Windows Privacy Settings allows desktop apps to access the camera: <strong>Settings -> Privacy -> Camera</strong>.</li>
+                    <li>If you have external USB cameras, they might be mapped to index <code>1</code> or <code>2</code>. You can change this in the <code>CameraManager</code> class in <code>backend/camera.py</code>.</li>
+                </ul>
+
+                <h3>3. Diagnostic Mode</h3>
+                <p>If you don't have a webcam or permissions are locked, the app runs in **Simulation Mode** (which draws virtual objects). You can toggle this on or off in the dashboard configuration sidebar at any time.</p>
+                
+                <h3>4. Performance Tuning</h3>
+                <p>For slower machines, increase the **Confidence Threshold** to reduce rendering overhead. The YOLOv11 Nano model automatically utilizes CUDA if an NVIDIA GPU with PyTorch is configured on the host machine.</p>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
